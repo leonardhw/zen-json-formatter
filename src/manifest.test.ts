@@ -55,6 +55,8 @@ describe("extension manifests", () => {
     expect(firefox.browser_specific_settings.gecko.data_collection_permissions).toEqual({
       required: ["none"],
     });
+    // Firefox for Android only supports data_collection_permissions from 142.
+    expect(firefox.browser_specific_settings.gecko_android).toEqual({ strict_min_version: "142.0" });
   });
 
   it("defines the Chrome service worker without Firefox-only keys", () => {
