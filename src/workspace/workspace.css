@@ -1,0 +1,473 @@
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.workspace-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  animation: workspace-enter 180ms ease-out both;
+}
+
+.workspace-shell > .pane-grid,
+.workspace-shell > .comparison-workspace {
+  margin: 8px;
+}
+
+.workspace-loading {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--muted);
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: 11px;
+}
+
+.workspace-header {
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px 0 16px;
+}
+
+.workspace-header .wordmark {
+  gap: 8px;
+}
+
+.workspace-header .toolbar__divider {
+  height: 16px;
+  margin: 0;
+  background: var(--line-strong);
+}
+
+/* Paste history opens as a panel under the header's ⋯ menu. */
+.workspace-history {
+  position: absolute;
+  z-index: 25;
+  top: 50px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(588px, calc(100% - 24px));
+  height: min(480px, calc(100% - 62px));
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: var(--elevation-3);
+}
+
+.workspace-history > .history-panel {
+  flex: 1;
+}
+
+.pane-grid {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane-slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane-slot > .json-pane {
+  flex: 1;
+}
+
+.pane-slot[data-dragging] {
+  opacity: 0.55;
+}
+
+.pane-slot[data-drop-target]::after {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.pane-divider {
+  position: absolute;
+  z-index: 7;
+  touch-action: none;
+}
+
+.pane-divider--column {
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  margin-left: -5px;
+  cursor: col-resize;
+}
+
+.pane-divider--row {
+  height: 10px;
+  margin-top: -5px;
+  cursor: row-resize;
+}
+
+.pane-divider::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 3px;
+  content: "";
+  transition: background-color 110ms ease;
+}
+
+.pane-divider--column::after {
+  width: 4px;
+  height: 40px;
+  background: var(--line-strong);
+}
+
+.pane-divider--row::after {
+  width: 40px;
+  height: 4px;
+  background: var(--line-strong);
+}
+
+.pane-divider:hover::after,
+.pane-divider:active::after,
+.pane-divider:focus-visible::after {
+  background: var(--accent);
+}
+
+.pane-divider:focus-visible {
+  outline: none;
+}
+
+.layout-thumbnail {
+  width: 18px;
+  height: 12px;
+  fill: currentColor;
+  fill-opacity: 0.3;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+@keyframes workspace-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Compare (Figma "Compare") ---------- */
+
+/* Two nested pane grids: the editors above the differences list, Response A beside B. */
+.comparison-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.comparison-workspace > .pane-grid,
+.pane-slot > .pane-grid,
+.pane-slot > .comparison-results {
+  flex: 1;
+}
+
+.pane-slot > .comparison-side {
+  flex: 1;
+}
+
+.comparison-side {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 36px minmax(0, 1fr) auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--editor);
+}
+
+.comparison-side:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 0.5px var(--accent);
+}
+
+.comparison-side__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.comparison-side__title {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.comparison-side__editor {
+  min-width: 0;
+  min-height: 0;
+}
+
+.comparison-loader {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+}
+
+.comparison-loader select {
+  max-width: 150px;
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.comparison-results {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-strong);
+}
+
+/* 44 px on one row (Figma); on narrow windows the chips and 1 of N ↑ ↓ wrap instead of clipping. */
+.comparison-results__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.comparison-results__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 900px) {
+  .comparison-results__swap-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.comparison-results__status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.comparison-results__filters {
+  display: flex;
+  gap: 4px;
+}
+
+.filter-chip {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-chip:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.filter-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.filter-chip:focus-visible,
+.difference-list:focus-visible,
+.mode-crumbs__back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.comparison-results__header .toolbar__divider {
+  height: 16px;
+  margin: 0 2px;
+}
+
+.comparison-results__position {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.comparison-results__scroller {
+  min-height: 0;
+  overflow: auto;
+}
+
+.difference-list {
+  position: relative;
+}
+
+.difference-list:focus-visible {
+  outline-offset: -2px;
+}
+
+.difference-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.difference-row:hover {
+  background: var(--hover);
+}
+
+.difference-row[aria-selected="true"] {
+  background: var(--diff-selected);
+}
+
+.difference-row__badge {
+  display: inline-grid;
+  width: 64px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.difference-row__badge[data-mark="type"] { background: var(--diff-type); }
+.difference-row__badge[data-mark="value"] { background: var(--diff-value); }
+.difference-row__badge[data-mark="added"] { background: var(--diff-missing); }
+.difference-row__badge[data-mark="removed"] { background: var(--diff-removed); }
+
+.difference-row__path {
+  min-width: 150px;
+  max-width: 40%;
+  flex: 0 0 auto;
+  overflow: hidden;
+  color: var(--syntax-key);
+  font-size: 12px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.difference-row__message {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Header in compare mode: "Panes › Compare" says where you are and leads back. */
+.mode-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.mode-crumbs__back {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mode-crumbs__back:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.mode-crumbs__sep {
+  width: 12px;
+  height: 12px;
+  color: var(--line-strong);
+}
+
+.mode-crumbs__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.mode-crumbs__current .icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell {
+    animation: none;
+  }
+
+  .pane-divider::after {
+    transition: none;
+  }
+}

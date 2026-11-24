@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build and packaging outputs
+/dist/
+/dist-chrome/
+/web-ext-artifacts/
+
+# Test reports and caches
+/coverage/
+.vite/
+*.tsbuildinfo
+*.log
+
+# Local-only design, research, planning and store notes
+/docs/
+CLAUDE.local.md
+
+# Local agent state and worktrees
+.superpowers/
+.worktrees/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+/web-ext-config.local.*
+
+# OS metadata
+.DS_Store
+Thumbs.db

@@ -1,0 +1,114 @@
+html,
+body,
+#root {
+  width: 600px;
+  height: 520px;
+  overflow: hidden;
+}
+
+.popup-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 40px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  animation: popup-enter 160ms ease-out both;
+}
+
+.popup-header {
+  height: 40px;
+  padding: 0 8px 0 12px;
+}
+
+.editor-panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.popup-header .toolbar__divider {
+  height: 16px;
+  margin: 0;
+  background: var(--line-strong);
+}
+
+/* Empty state (Figma "Popup / Empty"): centred in the editor, placeholder still on line 1. */
+.empty-hint {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 12px);
+  left: calc(50% + 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 380px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.empty-hint p {
+  margin: 0;
+}
+
+.empty-hint__mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.empty-hint__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.empty-hint__body {
+  max-width: 340px;
+  color: var(--muted);
+  line-height: 16px;
+}
+
+.empty-hint .empty-hint__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@keyframes popup-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup-shell {
+    animation: none;
+  }
+}
+
+/* The history panel replaces the editor area; the header and status bar stay. */
+.popup-shell > .history-panel {
+  position: absolute;
+  z-index: 10;
+  top: 40px;
+  right: 0;
+  bottom: 24px;
+  left: 0;
+}
