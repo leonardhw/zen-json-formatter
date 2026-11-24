@@ -62,6 +62,8 @@ Almost every file has a colocated `*.test.ts(x)`. Add tests there.
 
 Get the WebExtension API from `extensionApi()` (`src/extension/extensionApi.ts`), never the bare `browser` / `chrome` globals: it returns Firefox's `browser` or Chrome's `chrome` (both promise-based in MV3, typed by `@types/firefox-webext-browser`) and `undefined` outside an extension page, which keeps components testable in jsdom. Stick to APIs both browsers implement. In `runtime.onMessage` listeners reply with `sendResponse` — Chrome ignores a returned promise.
 
+Never use `dangerouslySetInnerHTML` or `innerHTML`. The build (`build/stripReactHtmlSink.ts`) replaces React DOM's HTML sink with a throw so addons.mozilla.org validation stays warning-free; it fails the build if a React upgrade changes that code.
+
 ### Testing notes
 
 - Vitest runs in `jsdom` with `@testing-library/react`; setup in `src/test/setup.ts`. `.worktrees/**` is excluded from the suite (see `vite.config.ts`).

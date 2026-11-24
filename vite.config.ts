@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { configDefaults, defineConfig } from "vitest/config";
+import { reactHtmlSinkPlugin } from "./build/stripReactHtmlSink";
 
 const rootDir = fileURLToPath(new URL(".", import.meta.url));
 
@@ -28,7 +29,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: "./",
-    plugins: [react(), extensionManifest(target)],
+    plugins: [react(), reactHtmlSinkPlugin(), extensionManifest(target)],
     build: {
       chunkSizeWarningLimit: 700,
       emptyOutDir: true,
