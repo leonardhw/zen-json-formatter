@@ -20,7 +20,16 @@ export interface DocumentFind {
   current: number;
   highlights: FindHighlights;
   folds: readonly FindRange[] | undefined;
-  /** JSON path of the current match. */
+  /** The "find in results" search (only while filtering): its matches and current index. */
+  innerResult: FindResult;
+  innerCount: number;
+  innerCurrent: number;
+  /** True while "find in results" has a query: its matches are the ones highlighted. */
+  innerActive: boolean;
+  /** Count / index of the matches highlighted in the editor (inner when active, else the main find). */
+  activeCount: number;
+  activeCurrent: number;
+  /** JSON path of the current highlighted match. */
   matchPath: JsonPathSegment[] | null;
   /** Opens (or re-focuses) the find widget; a single-line selection becomes the query. */
   openFindBar: (selection?: string) => void;
@@ -60,10 +69,24 @@ export function useDocumentFind(text: string, source: string): DocumentFind {
   );
   const matches = result.status === "ok" ? result.matches : EMPTY;
   const current = currentMatchIndex(find, matches.length);
-  const highlights = useMemo(() => ({ matches, current }), [matches, current]);
+
+  const innerQuery = useDeferredValue(find.inner.query);
+  const innerActive = filtering && find.inner.query !== "";
+  const innerResult = useMemo<FindResult>(
+    () => filtering
+      ? findMatches(shownText, innerQuery, { caseSensitive: find.inner.caseSensitive, regex: find.inner.regex, scope: "all" })
+      : { status: "empty" },
+    [filtering, shownText, innerQuery, find.inner.caseSensitive, find.inner.regex],
+  );
+  const innerMatches = innerResult.status === "ok" ? innerResult.matches : EMPTY;
+  const innerCurrent = currentMatchIndex({ current: find.inner.current } as FindState, innerMatches.length);
+
+  const shown = innerActive ? innerMatches : matches;
+  const shownCurrent = innerActive ? innerCurrent : current;
+  const highlights = useMemo(() => ({ matches: shown, current: shownCurrent }), [shown, shownCurrent]);
   const matchPath = useMemo(
-    () => current >= 0 ? jsonPathAt(shownText, matches[current].from) : null,
-    [current, matches, shownText],
+    () => shownCurrent >= 0 ? jsonPathAt(shownText, shown[shownCurrent].from) : null,
+    [shownCurrent, shown, shownText],
   );
 
   return {
@@ -76,6 +99,12 @@ export function useDocumentFind(text: string, source: string): DocumentFind {
     result,
     matchCount: matches.length,
     current,
+    innerResult,
+    innerCount: innerMatches.length,
+    innerCurrent,
+    innerActive,
+    activeCount: shown.length,
+    activeCurrent: shownCurrent,
     highlights,
     folds: filtering ? filter.folds : undefined,
     matchPath,

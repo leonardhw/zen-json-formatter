@@ -855,6 +855,20 @@ code {
   padding: 0 6px 0 10px;
 }
 
+.find-widget__row--inner {
+  border-top: 1px solid var(--line);
+}
+
+.find-widget__label {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .find-widget__glyph {
   color: var(--muted);
 }

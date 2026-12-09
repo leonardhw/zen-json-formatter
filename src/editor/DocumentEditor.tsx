@@ -40,6 +40,8 @@ export function slashOpensFind(doc: DocumentFind) {
 /** Space the find widget covers: one row, or two with the banner / regex error. */
 const FIND_INSET = 48;
 const FIND_INSET_TALL = 82;
+/** Filtering adds the "Find in results" row (38px) to the one-row-plus-banner height. */
+const FIND_INSET_FILTERING = 108;
 
 /** Breadcrumb + editor with the find widget + status bar: one document, as in VS Code. */
 export function DocumentEditor({
@@ -51,8 +53,8 @@ export function DocumentEditor({
   const findOpen = doc.find.open;
   const findTall = doc.filtering || doc.result.status === "invalid"
     || (doc.find.onlyMatching && doc.filter.status === "invalid");
-  const inset = !findOpen ? 0 : findTall ? FIND_INSET_TALL : FIND_INSET;
-  const showMatch = findOpen && doc.current >= 0 && doc.matchPath !== null;
+  const inset = !findOpen ? 0 : doc.filtering ? FIND_INSET_FILTERING : findTall ? FIND_INSET_TALL : FIND_INSET;
+  const showMatch = findOpen && doc.activeCurrent >= 0 && doc.matchPath !== null;
   const path = showMatch ? doc.matchPath : cursorPath;
 
   return (
@@ -94,7 +96,7 @@ export function DocumentEditor({
         status={status}
         size={size}
         path={path}
-        match={showMatch ? { index: doc.current, total: doc.matchCount } : undefined}
+        match={showMatch ? { index: doc.activeCurrent, total: doc.activeCount } : undefined}
         onCopyPath={onCopyPath}
       />
     </div>

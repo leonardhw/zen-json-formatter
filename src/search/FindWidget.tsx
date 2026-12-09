@@ -2,7 +2,8 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { CaseIcon, Icon } from "../ui/icons";
 import type { FindScope } from "./findMatches";
 import {
-  closeFind, cycleFindScope, setFindQuery, setFindScope, stepFindMatch, toggleFindOption, type FindState,
+  closeFind, cycleFindScope, setFindQuery, setFindScope, setInnerQuery, stepFindMatch, stepInnerMatch, toggleFindOption,
+  toggleInnerOption, type FindState,
 } from "./findState";
 import type { DocumentFind } from "./useDocumentFind";
 
@@ -26,6 +27,10 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
     inputRef.current?.select();
   }, [focusToken]);
 
+  const innerRef = useRef<HTMLInputElement>(null);
+  const { innerResult, innerCount, innerCurrent } = doc;
+  const stepInner = (direction: 1 | -1) => update((state) => stepInnerMatch(state, direction, innerCount));
+
   const step = (direction: 1 | -1) => update((state) => stepFindMatch(state, direction, matchCount));
   const close = () => {
     update(closeFind);
@@ -37,9 +42,12 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
       event.preventDefault();
       close();
     } else if (event.key === "Enter" || event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (event.target !== inputRef.current) return;
+      const inner = event.target === innerRef.current;
+      if (event.target !== inputRef.current && !inner) return;
       event.preventDefault();
-      step(event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey) ? -1 : 1);
+      const direction = event.key === "ArrowUp" || (event.key === "Enter" && event.shiftKey) ? -1 : 1;
+      if (inner) stepInner(direction);
+      else step(direction);
     } else if (event.altKey && !event.metaKey && !event.ctrlKey) {
       // event.code: Option+C on macOS produces "ç" in event.key.
       const action = { KeyC: "caseSensitive", KeyR: "regex", KeyM: "onlyMatching", KeyH: "showContext" }[event.code];
@@ -58,6 +66,12 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
   const counter = result.status !== "ok" ? ""
     : matchCount === 0 ? "No results"
     : `${current + 1} / ${matchCount}${result.truncated ? "+" : ""}`;
+
+  const innerInvalid = innerResult.status === "invalid";
+  const innerEmpty = innerResult.status === "ok" && innerCount === 0;
+  const innerCounter = innerResult.status !== "ok" ? ""
+    : innerCount === 0 ? "No results"
+    : `${innerCurrent + 1} / ${innerCount}${innerResult.truncated ? "+" : ""}`;
 
   return (
     <div className="find-widget" role="search" aria-label={`Find in ${label}`} onKeyDown={onKeyDown}>
@@ -162,6 +176,49 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
           Showing {matchCount} {matchCount === 1 ? "match" : "matches"} · read-only
           <button className="link-button" type="button" onClick={() => update((state) => toggleFindOption(state, "onlyMatching"))}>
             Show all
+          </button>
+        </div>
+      ) : null}
+      {filtering ? (
+        <div className="find-widget__row find-widget__row--inner" role="search" aria-label="Find in results">
+          <span className="find-widget__label">Find in Results</span>
+          <div className="find-widget__field" data-error={innerInvalid || innerEmpty || undefined}>
+            <input
+              ref={innerRef}
+              className="find-widget__input"
+              type="text"
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Find in results"
+              aria-invalid={innerInvalid || undefined}
+              placeholder="Find in results"
+              value={find.inner.query}
+              onChange={(event) => {
+                const query = event.currentTarget.value;
+                update((state) => setInnerQuery(state, query));
+              }}
+            />
+            <button className="find-toggle" type="button" aria-pressed={find.inner.caseSensitive}
+              aria-label="Match case in results" title="Match case"
+              onClick={() => update((state) => toggleInnerOption(state, "caseSensitive"))}>
+              <CaseIcon />
+            </button>
+            <button className="find-toggle" type="button" aria-pressed={find.inner.regex}
+              aria-label="Use regular expression in results" title="Use regular expression"
+              onClick={() => update((state) => toggleInnerOption(state, "regex"))}>
+              <span className="icon icon--text" aria-hidden="true">.*</span>
+            </button>
+          </div>
+          <span className="find-widget__count" role="status" aria-live="polite" data-empty={innerEmpty || undefined}>
+            {innerCounter}
+          </span>
+          <button className="icon-button" type="button" aria-label="Previous result match" title="Previous (⇧Enter)"
+            disabled={innerCount === 0} onClick={() => stepInner(-1)}>
+            <Icon name="chevronUp" />
+          </button>
+          <button className="icon-button" type="button" aria-label="Next result match" title="Next (Enter)"
+            disabled={innerCount === 0} onClick={() => stepInner(1)}>
+            <Icon name="chevronDown" />
           </button>
         </div>
       ) : null}

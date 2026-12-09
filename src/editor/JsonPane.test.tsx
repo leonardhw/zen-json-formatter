@@ -191,6 +191,33 @@ describe("JsonPane", () => {
     expect(screen.getByText("Fix the JSON to show only matching parts.")).toBeInTheDocument();
   });
 
+  it("searches again inside the filtered results and highlights only those", () => {
+    render(
+      <JsonPane
+        document={createJsonDocument('{"a":{"name":"strings","tag":"x"},"b":{"name":"strings","tag":"y"}}')}
+        id="pane-1"
+        onChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Find in Pane 1" }));
+    expect(screen.queryByRole("textbox", { name: "Find in results" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Find" }), { target: { value: "strings" } });
+    fireEvent.click(screen.getByRole("button", { name: "Only matching" }));
+
+    const inner = screen.getByRole("textbox", { name: "Find in results" });
+    fireEvent.change(inner, { target: { value: "tag" } });
+    const status = screen.getAllByRole("status").map((node) => node.textContent);
+    expect(status).toContain("1 / 2");
+    fireEvent.keyDown(inner, { key: "Enter" });
+    expect(screen.getAllByRole("status").map((node) => node.textContent)).toContain("2 / 2");
+
+    fireEvent.change(inner, { target: { value: "nope" } });
+    expect(screen.getAllByText("No results").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Only matching" }));
+    expect(screen.queryByRole("textbox", { name: "Find in results" })).not.toBeInTheDocument();
+  });
+
   it("opens find with / when focus is in the pane but not in a field", () => {
     render(<JsonPane document={createJsonDocument('{"a":1}')} id="pane-1" onChange={vi.fn()} />);
     fireEvent.keyDown(screen.getByRole("button", { name: "Copy pane" }), { key: "/" });
