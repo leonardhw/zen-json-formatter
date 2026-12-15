@@ -22,7 +22,7 @@ export interface OverflowMenuProps {
   label: string;
   items: MenuEntry[];
   /** A text button (e.g. "Layout") instead of the ⋯ icon button. */
-  trigger?: { icon: IconName; text: string };
+  trigger?: { icon: IconName; text?: string };
   disabled?: boolean;
   title?: string;
 }
@@ -163,17 +163,17 @@ export function OverflowMenu({ label, items, trigger, disabled, title }: Overflo
     <div className="overflow-menu" ref={rootRef} onKeyDown={open ? onKeyDown : undefined}>
       <button
         ref={triggerRef}
-        className={trigger ? "button button--quiet" : "icon-button"}
+        className={trigger?.text ? "button button--quiet" : "icon-button"}
         type="button"
-        aria-label={trigger ? undefined : label}
-        title={title ?? (trigger ? undefined : label)}
+        aria-label={trigger?.text ? undefined : label}
+        title={title ?? (trigger?.text ? undefined : label)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
       >
-        {trigger ? <><Icon name={trigger.icon} />{trigger.text}</> : <Icon name="more" />}
+        {trigger ? <><Icon name={trigger.icon} />{trigger.text ? <span className="button__label">{trigger.text}</span> : null}</> : <Icon name="more" />}
       </button>
       {open ? (
         <div className="overflow-menu__list" role="menu" id={menuId} aria-label={label}>

@@ -1,4 +1,5 @@
 import { parseJson } from "./losslessJson";
+import { serializeJson, type SerializeOptions } from "./serializeJson";
 
 export type FormatJsonResult =
   | { status: "empty" }
@@ -68,6 +69,23 @@ export function formatJson(source: string, indent = 2): FormatJsonResult {
       status: "valid",
       formatted: JSON.stringify(parseDocument(source), null, indent),
     };
+  } catch (error) {
+    return {
+      status: "invalid",
+      source,
+      error: error instanceof Error ? error : new Error("Unable to parse JSON"),
+    };
+  }
+}
+
+/** Like `formatJson`, but writes the parsed document in any layout, optionally with sorted keys. */
+export function formatJsonLayout(source: string, options: SerializeOptions): FormatJsonResult {
+  if (source.trim() === "") {
+    return { status: "empty" };
+  }
+
+  try {
+    return { status: "valid", formatted: serializeJson(parseDocument(source), options) };
   } catch (error) {
     return {
       status: "invalid",

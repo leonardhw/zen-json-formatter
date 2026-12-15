@@ -8,6 +8,7 @@ import { HistoryPanel } from "../history/HistoryPanel";
 import type { HistoryStore } from "../history/historyStore";
 import { usePasteHistory } from "../history/usePasteHistory";
 import { themeMenuItem, useColorTheme } from "../theme/useColorTheme";
+import { useCompactView } from "../ui/compactView";
 import { Icon } from "../ui/icons";
 import { OverflowMenu, type MenuEntry } from "../ui/OverflowMenu";
 import { ShortcutsSheet, shortcut } from "../ui/ShortcutsSheet";
@@ -43,6 +44,7 @@ export function WorkspaceApp({
   const [mode, setMode] = useState<"panes" | "comparison">(initialLaunch.mode);
   const { zoom, updateZoom, handleZoomCommand } = useEditorZoom();
   const theme = useColorTheme();
+  const { compact, toggle: toggleCompact } = useCompactView();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const history = usePasteHistory(historyStore);
@@ -58,6 +60,7 @@ export function WorkspaceApp({
   };
 
   const menu: MenuEntry[] = [
+    { label: "Compact view", icon: "minimal", shortcut: shortcut("Alt Shift Z"), checked: compact, onSelect: toggleCompact },
     { label: "Zoom in", icon: "plus", shortcut: shortcut("Mod +"), onSelect: () => updateZoom(stepEditorZoom(zoom, 1)) },
     { label: "Zoom out", icon: "minus", shortcut: shortcut("Mod −"), onSelect: () => updateZoom(stepEditorZoom(zoom, -1)) },
     { label: `Reset zoom (${zoom}%)`, icon: "reset", shortcut: shortcut("Mod 0"), onSelect: () => updateZoom(DEFAULT_EDITOR_ZOOM) },
@@ -76,13 +79,15 @@ export function WorkspaceApp({
 
   const comparing = mode === "comparison";
 
-  return <div className="zen-frame"><main
+  return <div className="zen-frame" data-compact={compact || undefined}><main
     className="workspace-shell zen-canvas"
+    data-compact={compact || undefined}
     onFocus={(event: FocusEvent<HTMLElement>) => {
       const pane = (event.target as HTMLElement).closest<HTMLElement>("[data-pane-id]");
       if (pane) focusedPane.current = pane.dataset.paneId;
     }}
   >
+    {compact ? <div className="compact-reveal" aria-hidden="true" /> : null}
     <header className="toolbar workspace-header" data-mode={mode}>
       {comparing ? (
         <div className="wordmark">
@@ -104,12 +109,12 @@ export function WorkspaceApp({
           onSelect={(preset) => setWorkspace((current) => selectPaneLayout(current, preset))}
         />
         <button className="button" type="button" onClick={() => setMode("comparison")}>
-          <Icon name="compare" />Compare
+          <Icon name="compare" /><span className="button__label">Compare</span>
         </button>
         <button className="button button--primary" type="button"
           disabled={workspace.panes.length >= MAX_PANES}
           title={workspace.panes.length >= MAX_PANES ? `Up to ${MAX_PANES} panes` : undefined}
-          onClick={() => setWorkspace((current) => addPane(current))}><Icon name="plus" />Add pane</button>
+          onClick={() => setWorkspace((current) => addPane(current))}><Icon name="plus" /><span className="button__label">Add pane</span></button>
         <span className="toolbar__divider" aria-hidden="true" />
       </>}
       <OverflowMenu label={MENU_LABEL} items={menu} />
@@ -125,6 +130,7 @@ export function WorkspaceApp({
       />
     ) : (
       <PaneGrid
+        halfGap={compact ? 0 : undefined}
         layout={workspace.layout}
         paneIds={workspace.panes.map((pane) => pane.id)}
         onResize={(divider, position) =>
@@ -137,6 +143,7 @@ export function WorkspaceApp({
             document={pane.document}
             id={pane.id}
             fontScale={zoom}
+            compact={compact}
             onChange={(document) => setWorkspace((current) =>
               replacePaneDocument(current, pane.id, document))}
             onClose={() => setWorkspace((current) => closePane(current, pane.id))}

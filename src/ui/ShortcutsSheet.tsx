@@ -30,6 +30,8 @@ const COLUMNS: [string, Row[]][][] = [
       ["Regex", [["Alt R"]]],
       ["Only matching", [["Alt M"]]],
       ["Hide context fields", [["Alt H"]]],
+      ["Replace row", [["Alt E"]]],
+      ["Replace all", [["Mod Enter"]]],
       ["Cycle scope", [["Alt S"]]],
       ["Close find", [["Esc"]]],
     ]],
@@ -44,6 +46,7 @@ const COLUMNS: [string, Row[]][][] = [
     ["Editor", [
       ["Zoom in / out", [["Mod +"], ["Mod −"]]],
       ["Reset zoom", [["Mod 0"]]],
+      ["Compact view", [["Alt Shift Z"]]],
       ["Undo / redo", [["Mod Z"], ["Mod Shift Z"]]],
       ["Select all", [["Mod A"]]],
     ]],

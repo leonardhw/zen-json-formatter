@@ -28,6 +28,11 @@ const PATHS = {
   sun: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1",
   trash: "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4",
   wand: "M3 13L11 5M10 2v2M13 5h-2M12.5 2.5l-1 1M3.5 3.5h.01M13 9h.01",
+  sort: "M4 3v10M2 11l2 2 2-2M9 3.5h5M9 7.5h3.5M9 11.5h2",
+  expandAll: "M4 6l4-4 4 4M4 10l4 4 4-4",
+  collapseAll: "M4 2l4 4 4-4M4 14l4-4 4 4",
+  minimal: "M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4",
+  replace: "M2.5 5h8.5M8.5 2.5L11 5 8.5 7.5M13.5 11H5M7.5 8.5L5 11l2.5 2.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

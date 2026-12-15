@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type KeyboardEvent, type RefObje
 import type { JsonPathSegment } from "../json/jsonPath";
 import { FindWidget } from "../search/FindWidget";
 import { closeFind } from "../search/findState";
+import { replacementEdits } from "../search/replaceMatches";
 import type { DocumentFind } from "../search/useDocumentFind";
 import { Breadcrumb } from "./Breadcrumb";
 import type { EditorZoomCommand } from "./editorZoom";
@@ -20,6 +21,8 @@ export interface DocumentEditorProps {
   placeholder?: string;
   /** The path breadcrumb above the editor (panes have one, the popup does not). */
   breadcrumb?: boolean;
+  /** Compact view: no status bar (the editor still marks the error line). */
+  compact?: boolean;
   onChange: (value: string) => void;
   onPaste: (resultingDocument: string) => void;
   onZoomCommand?: (command: EditorZoomCommand) => void;
@@ -42,10 +45,13 @@ const FIND_INSET = 48;
 const FIND_INSET_TALL = 82;
 /** Filtering adds the "Find in results" row (38px) to the one-row-plus-banner height. */
 const FIND_INSET_FILTERING = 108;
+/** The replace row (38px), or the "Show all to replace" banner while filtering. */
+const REPLACE_ROW = 38;
+const REPLACE_BANNER = 28;
 
 /** Breadcrumb + editor with the find widget + status bar: one document, as in VS Code. */
 export function DocumentEditor({
-  name, editorRef, doc, status, autoFocus, fontScale, ariaLabel, placeholder, breadcrumb = true,
+  name, editorRef, doc, status, autoFocus, fontScale, ariaLabel, placeholder, breadcrumb = true, compact = false,
   onChange, onPaste, onZoomCommand, onCopyPath,
 }: DocumentEditorProps) {
   const [cursorPath, setCursorPath] = useState<JsonPathSegment[]>([]);
@@ -53,12 +59,22 @@ export function DocumentEditor({
   const findOpen = doc.find.open;
   const findTall = doc.filtering || doc.result.status === "invalid"
     || (doc.find.onlyMatching && doc.filter.status === "invalid");
-  const inset = !findOpen ? 0 : doc.filtering ? FIND_INSET_FILTERING : findTall ? FIND_INSET_TALL : FIND_INSET;
+  const replaceExtra = !doc.find.replaceOpen ? 0 : doc.filtering ? REPLACE_BANNER : REPLACE_ROW;
+  const inset = !findOpen ? 0
+    : (doc.filtering ? FIND_INSET_FILTERING : findTall ? FIND_INSET_TALL : FIND_INSET) + replaceExtra;
+  const replace = (which: "current" | "all") => {
+    if (doc.filtering || doc.result.status !== "ok") return;
+    const { query, caseSensitive, regex, scope, replacement } = doc.find;
+    editorRef.current?.replace(replacementEdits(
+      doc.shownText, doc.result.matches, query, { caseSensitive, regex, scope }, replacement,
+      which === "all" ? "all" : doc.current,
+    ));
+  };
   const showMatch = findOpen && doc.activeCurrent >= 0 && doc.matchPath !== null;
   const path = showMatch ? doc.matchPath : cursorPath;
 
   return (
-    <div className="document" data-breadcrumb={breadcrumb || undefined}>
+    <div className="document" data-breadcrumb={breadcrumb || undefined} data-compact={compact || undefined}>
       {breadcrumb ? <Breadcrumb path={path ?? []} onCopyPath={onCopyPath} /> : null}
       <div
         className="document__editor"
@@ -89,16 +105,18 @@ export function DocumentEditor({
           onCursorPath={setCursorPath}
         />
         {findOpen ? (
-          <FindWidget label={name} doc={doc} onClose={() => editorRef.current?.focus()} />
+          <FindWidget label={name} doc={doc} onClose={() => editorRef.current?.focus()} onReplace={replace} />
         ) : null}
       </div>
-      <StatusBar
-        status={status}
-        size={size}
-        path={path}
-        match={showMatch ? { index: doc.activeCurrent, total: doc.activeCount } : undefined}
-        onCopyPath={onCopyPath}
-      />
+      {compact ? null : (
+        <StatusBar
+          status={status}
+          size={size}
+          path={path}
+          match={showMatch ? { index: doc.activeCurrent, total: doc.activeCount } : undefined}
+          onCopyPath={onCopyPath}
+        />
+      )}
     </div>
   );
 }

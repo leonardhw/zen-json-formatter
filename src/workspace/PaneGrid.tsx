@@ -8,7 +8,7 @@ import {
 } from "./paneLayout";
 
 const PANE_DRAG_TYPE = "application/x-zen-json-pane";
-const HALF_GAP_PX = 3;
+const DEFAULT_HALF_GAP_PX = 3;
 const KEYBOARD_STEP = 0.02;
 
 export interface PaneDragHandlers {
@@ -26,18 +26,20 @@ export interface PaneGridProps {
   /** Without it, panes cannot be dragged onto each other. */
   onMove?: (fromId: string, toId: string) => void;
   label?: string;
+  /** Half the gap between panes in px (compact view closes it up). */
+  halfGap?: number;
   /** Names the dividers, e.g. "Resize Response A and Response B". */
   dividerLabel?: (divider: PaneDivider) => string;
 }
 
 /** Percent offset of an edge, pulled in by half the gap unless it touches the grid's border. */
-function edge(fraction: number) {
-  const inset = fraction > 0 && fraction < 1 ? HALF_GAP_PX : 0;
+function edge(fraction: number, halfGap: number) {
+  const inset = fraction > 0 && fraction < 1 ? halfGap : 0;
   return { percent: fraction * 100, inset };
 }
 
-function rectStyle({ x, y, width, height }: PaneRect) {
-  const [left, right, top, bottom] = [edge(x), edge(x + width), edge(y), edge(y + height)];
+function rectStyle({ x, y, width, height }: PaneRect, halfGap: number) {
+  const [left, right, top, bottom] = [edge(x, halfGap), edge(x + width, halfGap), edge(y, halfGap), edge(y + height, halfGap)];
   return {
     left: `calc(${left.percent}% + ${left.inset}px)`,
     width: `calc(${right.percent - left.percent}% - ${left.inset + right.inset}px)`,
@@ -53,7 +55,7 @@ function dividerLabel(divider: PaneDivider) {
 }
 
 export function PaneGrid({
-  layout, paneIds, renderPane, onResize, onResetDivider, onMove, label = "JSON panes", dividerLabel: nameDivider = dividerLabel,
+  layout, paneIds, renderPane, onResize, onResetDivider, onMove, label = "JSON panes", halfGap = DEFAULT_HALF_GAP_PX, dividerLabel: nameDivider = dividerLabel,
 }: PaneGridProps) {
   const gridRef = useRef<HTMLElement>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -136,7 +138,7 @@ export function PaneGrid({
           data-pane-id={id}
           data-drop-target={dropTarget === id && dragging !== id ? "" : undefined}
           data-dragging={dragging === id ? "" : undefined}
-          style={rectStyle(rect)}
+          style={rectStyle(rect, halfGap)}
           {...(movable ? dropHandlers(id) : {})}
         >
           {renderPane(id, movable ? dragHandlers(id) : undefined)}

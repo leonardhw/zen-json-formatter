@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DocumentEditor, slashOpensFind } from "../editor/DocumentEditor";
 import type { JsonEditorHandle } from "../editor/JsonEditor";
+import { EditTools } from "../editor/EditTools";
 import { foldMenuItems } from "../editor/JsonPane";
 import { JsonViewControl } from "../editor/JsonViewControl";
 import { DEFAULT_EDITOR_ZOOM, stepEditorZoom } from "../editor/editorZoom";
@@ -15,10 +16,13 @@ import {
   getJsonDocumentText,
   prettifyJsonDocument,
   setJsonDocumentView,
+  sortJsonDocument,
 } from "../json/documentState";
+import { sortKeysAscending, sortKeysDescending } from "../json/serializeJson";
 import { maxFoldLevel } from "../json/jsonPath";
 import { useDocumentFind } from "../search/useDocumentFind";
 import { themeMenuItem, useColorTheme } from "../theme/useColorTheme";
+import { useCompactView } from "../ui/compactView";
 import { Icon } from "../ui/icons";
 import { OverflowMenu, type MenuEntry } from "../ui/OverflowMenu";
 import { ShortcutsSheet, shortcut } from "../ui/ShortcutsSheet";
@@ -43,6 +47,7 @@ export function PopupApp({ openWorkspace, historyStore }: PopupAppProps) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { zoom, updateZoom, handleZoomCommand } = useEditorZoom();
   const theme = useColorTheme();
+  const { compact, toggle: toggleCompact } = useCompactView();
   const visibleText = getJsonDocumentText(document);
   const doc = useDocumentFind(visibleText, document.original);
   const { toast, show } = useToast();
@@ -115,6 +120,7 @@ export function PopupApp({ openWorkspace, historyStore }: PopupAppProps) {
         editorRef.current?.focus();
       },
     },
+    { label: "Compact view", icon: "minimal", shortcut: shortcut("Alt Shift Z"), checked: compact, onSelect: toggleCompact },
     { label: "Increase editor zoom", icon: "plus", shortcut: shortcut("Mod +"), onSelect: () => updateZoom(stepEditorZoom(zoom, 1)) },
     { label: "Decrease editor zoom", icon: "minus", shortcut: shortcut("Mod −"), onSelect: () => updateZoom(stepEditorZoom(zoom, -1)) },
     { label: `Reset editor zoom (${zoom}%)`, icon: "reset", shortcut: shortcut("Mod 0"), onSelect: () => updateZoom(DEFAULT_EDITOR_ZOOM) },
@@ -134,8 +140,9 @@ export function PopupApp({ openWorkspace, historyStore }: PopupAppProps) {
   ];
 
   return (
-    <div className="zen-frame">
-      <main className="popup-shell zen-canvas" onKeyDown={slashOpensFind(doc)}>
+    <div className="zen-frame" data-compact={compact || undefined}>
+      <main className="popup-shell zen-canvas" data-compact={compact || undefined} onKeyDown={slashOpensFind(doc)}>
+        {compact ? <div className="compact-reveal" aria-hidden="true" /> : null}
         <header className="toolbar popup-header">
           <Wordmark />
           <span className="toolbar__spacer" />
@@ -149,6 +156,18 @@ export function PopupApp({ openWorkspace, historyStore }: PopupAppProps) {
           >
             <Icon name="search" />
           </button>
+          <EditTools
+            name="Popup"
+            editor={() => editorRef.current}
+            disabled={empty || doc.filtering}
+            onSort={(direction) => {
+              const next = sortJsonDocument(document, direction === "asc" ? sortKeysAscending : sortKeysDescending);
+              setDocument(next);
+              setStatus(documentStatus(next));
+              editorRef.current?.focus();
+            }}
+          />
+          <span className="toolbar__divider" aria-hidden="true" />
           <JsonViewControl
             view={document.view}
             onSelect={(view) => {
@@ -189,6 +208,7 @@ export function PopupApp({ openWorkspace, historyStore }: PopupAppProps) {
             status={status}
             autoFocus
             fontScale={zoom}
+            compact={compact}
             onChange={handleChange}
             onPaste={handlePaste}
             onZoomCommand={handleZoomCommand}

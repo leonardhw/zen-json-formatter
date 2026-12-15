@@ -25,6 +25,8 @@ export interface JsonEditorHandle {
   foldAll: () => void;
   unfoldAll: () => void;
   foldToLevel: (level: number) => void;
+  /** Applies replacements as one undoable edit (find & replace). */
+  replace: (edits: readonly { from: number; to: number; insert: string }[]) => void;
   /** The CodeMirror view, for coupling two editors (compare's synchronised scrolling). */
   view: () => EditorView | null;
 }
@@ -189,6 +191,7 @@ export const JsonEditor = forwardRef<JsonEditorHandle, JsonEditorProps>(
       foldAll: () => { if (viewRef.current) foldAll(viewRef.current); },
       unfoldAll: () => { if (viewRef.current) unfoldAll(viewRef.current); },
       foldToLevel: (level) => { if (viewRef.current) foldToLevel(viewRef.current, level); },
+      replace: (edits) => { if (viewRef.current && edits.length) viewRef.current.dispatch({ changes: [...edits], userEvent: "input.replace" }); },
       view: () => viewRef.current,
     }));
 

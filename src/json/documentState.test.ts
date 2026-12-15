@@ -5,7 +5,9 @@ import {
   getJsonDocumentText,
   prettifyJsonDocument,
   setJsonDocumentView,
+  sortJsonDocument,
 } from "./documentState";
+import { sortKeysAscending, sortKeysDescending } from "./serializeJson";
 
 describe("JSON document state", () => {
   it("preserves canonical source and exposes the active text", () => {
@@ -76,5 +78,35 @@ describe("JSON document state", () => {
     expect(prettifyJsonDocument(source)).toMatchObject({
       original: '{"ok":false}', formatted: '{\n  "ok": false\n}', view: "formatted",
     });
+  });
+});
+
+describe("smart view and sorting", () => {
+  it("renders the smart view from the original and keeps edits canonical", () => {
+    const document = setJsonDocumentView(createJsonDocument('{"a":[1,2],"b":{"c":1}}'), "smart");
+    expect(document.view).toBe("smart");
+    expect(getJsonDocumentText(document)).toBe('{\n  "a": [1, 2],\n  "b": { "c": 1 }\n}');
+    expect(editJsonDocument(document, "{}")).toMatchObject({ original: "{}", formatted: "{}", view: "smart" });
+  });
+
+  it("sorts keys in the active layout and makes the result the new source", () => {
+    const sorted = sortJsonDocument(createJsonDocument('{"b":1,"a":{"z":1,"y":2}}'), sortKeysAscending);
+    expect(sorted).toMatchObject({ view: "formatted", error: null });
+    expect(getJsonDocumentText(sorted)).toBe('{\n  "a": {\n    "y": 2,\n    "z": 1\n  },\n  "b": 1\n}');
+    expect(sorted.original).toBe(sorted.formatted);
+
+    const minified = sortJsonDocument(setJsonDocumentView(createJsonDocument('{"b":1,"a":2}'), "minified"), sortKeysDescending);
+    expect(getJsonDocumentText(minified)).toBe('{"b":1,"a":2}');
+    const smart = sortJsonDocument(setJsonDocumentView(createJsonDocument('{"b":1,"a":2}'), "smart"), sortKeysAscending);
+    expect(getJsonDocumentText(smart)).toBe('{ "a": 2, "b": 1 }');
+  });
+
+  it("sorts from the Original view by switching to Formatted, and leaves invalid JSON alone", () => {
+    const original = setJsonDocumentView(createJsonDocument('{"b":1,"a":2}'), "original");
+    expect(sortJsonDocument(original, sortKeysAscending).view).toBe("formatted");
+    const broken = sortJsonDocument(createJsonDocument("{oops"), sortKeysAscending);
+    expect(broken.error).toBeInstanceOf(Error);
+    expect(broken.original).toBe("{oops");
+    expect(sortJsonDocument(createJsonDocument(""), sortKeysAscending)).toMatchObject({ original: "" });
   });
 });
