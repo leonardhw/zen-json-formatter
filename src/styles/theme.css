@@ -1765,3 +1765,16 @@ code {
 .popup-header .edit-tools {
   gap: 0;
 }
+
+/* The view control is icon-only: four 28px squares instead of four text labels. */
+.json-view-control__button {
+  display: inline-grid;
+  width: 28px;
+  padding: 0;
+  place-items: center;
+}
+
+.popup-header .json-view-control__button,
+.json-pane__toolbar .json-view-control__button {
+  padding: 0;
+}

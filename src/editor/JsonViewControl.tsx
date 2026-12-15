@@ -1,4 +1,5 @@
 import type { JsonDocumentView } from "../json/documentState";
+import { Icon, type IconName } from "../ui/icons";
 
 const VIEW_LABELS: Record<JsonDocumentView, string> = {
   original: "Original",
@@ -7,11 +8,18 @@ const VIEW_LABELS: Record<JsonDocumentView, string> = {
   minified: "Minified",
 };
 
+const VIEW_ICONS: Record<JsonDocumentView, IconName> = {
+  original: "viewOriginal",
+  formatted: "viewFormatted",
+  smart: "viewSmart",
+  minified: "viewMinified",
+};
+
 const VIEW_HINTS: Record<JsonDocumentView, string> = {
-  original: "Show the text as pasted",
-  formatted: "Indent every level",
-  smart: "Indent, but keep small objects and arrays on one line",
-  minified: "Remove all whitespace",
+  original: "Original: the text as pasted",
+  formatted: "Formatted: indent every level",
+  smart: "Smart: keep small objects and arrays on one line",
+  minified: "Minified: remove all whitespace",
 };
 
 export interface JsonViewControlProps {
@@ -28,11 +36,12 @@ export function JsonViewControl({ label = "JSON view", view, onSelect }: JsonVie
           key={option}
           aria-pressed={view === option}
           title={VIEW_HINTS[option]}
+          aria-label={VIEW_LABELS[option]}
           className="json-view-control__button"
           type="button"
           onClick={() => onSelect(option)}
         >
-          {VIEW_LABELS[option]}
+          <Icon name={VIEW_ICONS[option]} />
         </button>
       ))}
     </div>
