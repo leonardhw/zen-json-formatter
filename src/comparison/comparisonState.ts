@@ -1,5 +1,6 @@
 import { describeJsonError } from "../json/describeJsonError";
-import { formatJson } from "../json/formatJson";
+import { formatJson, formatJsonLayout } from "../json/formatJson";
+import type { SerializeOptions } from "../json/serializeJson";
 import { valueRanges } from "../json/jsonPath";
 import { parseJson } from "../json/losslessJson";
 import { diffJson, type DifferenceKind, type JsonDiffResult, type JsonDifference } from "./jsonDiff";
@@ -36,6 +37,17 @@ const keepSelectionVisible = (state: ComparisonState): ComparisonState => {
 
 export function prettifyComparisonSide(state: ComparisonState, side: ComparisonSide): ComparisonState {
   const parsed = formatJson(state[side]);
+  if (parsed.status === "empty") return state;
+  if (parsed.status === "invalid") {
+    const error = { side, ...describeJsonError(parsed.error, state[side]) };
+    return { ...state, errors: [...state.errors.filter((item) => item.side !== side), error] };
+  }
+  return editComparisonSide(state, side, parsed.formatted);
+}
+
+/** Rewrites one response in a layout (smart, minified, …), optionally with sorted keys; invalid JSON reports its error. */
+export function layoutComparisonSide(state: ComparisonState, side: ComparisonSide, options: SerializeOptions): ComparisonState {
+  const parsed = formatJsonLayout(state[side], options);
   if (parsed.status === "empty") return state;
   if (parsed.status === "invalid") {
     const error = { side, ...describeJsonError(parsed.error, state[side]) };

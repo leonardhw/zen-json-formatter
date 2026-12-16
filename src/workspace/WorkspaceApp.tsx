@@ -125,6 +125,7 @@ export function WorkspaceApp({
         onChange={setComparison}
         panes={workspace.panes}
         zoom={zoom}
+        compact={compact}
         onZoomCommand={handleZoomCommand}
         onBack={() => setMode("panes")}
       />
