@@ -1570,11 +1570,6 @@ code {
   gap: 2px;
 }
 
-/* Under ~420px the toolbar keeps the essentials: the view control scrolls into its own row. */
-.json-pane__toolbar {
-  overflow: hidden;
-}
-
 /* ---------- Replace row ---------- */
 
 .find-widget__row--replace {
