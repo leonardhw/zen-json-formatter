@@ -1,4 +1,4 @@
-import { parseJson } from "./losslessJson";
+import { isRawNumber, parseJson } from "./losslessJson";
 import { serializeJson, type SerializeOptions } from "./serializeJson";
 
 export type FormatJsonResult =
@@ -56,8 +56,22 @@ function parseEscaped(source: string): unknown {
   }
 }
 
-/** Parses a pasted document: lossless numbers, escaped and stringified JSON unwrapped. Throws on invalid JSON. */
-export const parseDocument = (source: string): unknown => unwrapStringified(parseEscaped(source));
+// Unwraps stringified JSON at every depth, e.g. ["{\"a\":1}"] or {"payload":"{\"a\":1}"}.
+// Containers are edited in place (they are fresh from the parser), which also keeps a
+// "__proto__" key as plain data.
+function unwrapNested(value: unknown): unknown {
+  const current = unwrapStringified(value);
+  if (Array.isArray(current)) {
+    for (let i = 0; i < current.length; i += 1) current[i] = unwrapNested(current[i]);
+  } else if (current !== null && typeof current === "object" && !isRawNumber(current)) {
+    const record = current as Record<string, unknown>;
+    for (const key of Object.keys(record)) record[key] = unwrapNested(record[key]);
+  }
+  return current;
+}
+
+/** Parses a pasted document: lossless numbers, escaped and stringified JSON unwrapped at any depth. Throws on invalid JSON. */
+export const parseDocument = (source: string): unknown => unwrapNested(parseEscaped(source));
 
 export function formatJson(source: string, indent = 2): FormatJsonResult {
   if (source.trim() === "") {
