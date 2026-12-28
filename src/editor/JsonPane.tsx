@@ -4,8 +4,10 @@ import {
   getJsonDocumentText,
   prettifyJsonDocument,
   setJsonDocumentView,
+  sortJsonDocument,
   type JsonDocumentState,
 } from "../json/documentState";
+import { sortKeysAscending, sortKeysDescending } from "../json/serializeJson";
 import { maxFoldLevel } from "../json/jsonPath";
 import { useDocumentFind } from "../search/useDocumentFind";
 import { Icon } from "../ui/icons";
@@ -15,6 +17,7 @@ import { Toast, useCopy, useToast } from "../ui/Toast";
 import { DocumentEditor, slashOpensFind } from "./DocumentEditor";
 import type { EditorZoomCommand } from "./editorZoom";
 import type { JsonEditorHandle } from "./JsonEditor";
+import { EditTools } from "./EditTools";
 import { JsonViewControl } from "./JsonViewControl";
 import { documentStatus } from "./StatusBar";
 
@@ -23,6 +26,8 @@ export interface JsonPaneProps {
   id: string;
   title?: string;
   fontScale?: number;
+  /** Compact view: the toolbar auto-hides and the status bar is gone. */
+  compact?: boolean;
   onChange: (document: JsonDocumentState) => void;
   onClose?: () => void;
   onZoomCommand?: (command: EditorZoomCommand) => void;
@@ -69,6 +74,7 @@ export function JsonPane({
   id,
   title,
   fontScale,
+  compact = false,
   onChange,
   onClose,
   onZoomCommand,
@@ -108,6 +114,7 @@ export function JsonPane({
     <section
       className="json-pane"
       data-view={document.view}
+      data-compact={compact || undefined}
       data-filtering={doc.filtering || undefined}
       aria-label={name}
       onKeyDown={slashOpensFind(doc)}
@@ -127,6 +134,13 @@ export function JsonPane({
           <span className="json-pane__title">{name}</span>
         )}
         <span className="toolbar__spacer" />
+        <EditTools
+          name={name}
+          editor={() => editorRef.current}
+          disabled={empty || doc.filtering}
+          onSort={(direction) => onChange(sortJsonDocument(document, direction === "asc" ? sortKeysAscending : sortKeysDescending))}
+        />
+        <span className="toolbar__divider" aria-hidden="true" />
         <button
           className="icon-button"
           type="button"
@@ -164,6 +178,7 @@ export function JsonPane({
         doc={doc}
         status={documentStatus(document)}
         fontScale={fontScale}
+        compact={compact}
         onChange={(value) => onChange(editJsonDocument(document, value))}
         onPaste={(value) => onChange(prettifyJsonDocument(editJsonDocument(document, value)))}
         onZoomCommand={onZoomCommand}

@@ -12,7 +12,7 @@ import type { JsonEditorHandle, JsonEditorProps } from "./JsonEditor";
 vi.mock("./JsonEditor", () => ({
   JsonEditor: forwardRef<JsonEditorHandle, JsonEditorProps>(
     ({ ariaLabel, readOnly, value, onChange }, ref) => {
-      useImperativeHandle(ref, () => ({ focus: vi.fn(), foldAll: vi.fn(), unfoldAll: vi.fn(), foldToLevel: vi.fn(), view: () => null }));
+      useImperativeHandle(ref, () => ({ focus: vi.fn(), foldAll: vi.fn(), unfoldAll: vi.fn(), foldToLevel: vi.fn(), replace: vi.fn(), view: () => null }));
       return (
         <textarea
           aria-label={ariaLabel}

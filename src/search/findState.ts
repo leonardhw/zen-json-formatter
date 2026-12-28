@@ -18,6 +18,9 @@ export interface FindState extends FindOptions {
   /** Index of the current match. */
   current: number;
   inner: InnerFindState;
+  /** The replace row is open under the find row. */
+  replaceOpen: boolean;
+  replacement: string;
 }
 
 export type FindToggle = "caseSensitive" | "regex" | "onlyMatching" | "showContext";
@@ -32,6 +35,8 @@ export const initialFindState: FindState = {
   showContext: true,
   current: 0,
   inner: { query: "", caseSensitive: false, regex: false, current: 0 },
+  replaceOpen: false,
+  replacement: "",
 };
 
 const SCOPES: FindScope[] = ["all", "keys", "values"];
@@ -45,6 +50,10 @@ export function openFind(state: FindState, selection = ""): FindState {
 /** Closing clears highlights and leaves "only matching", so the full document is back. */
 export const closeFind = (state: FindState): FindState =>
   ({ ...state, open: false, query: "", onlyMatching: false, current: 0, inner: initialFindState.inner });
+
+export const toggleReplace = (state: FindState): FindState => ({ ...state, replaceOpen: !state.replaceOpen });
+
+export const setReplacement = (state: FindState, replacement: string): FindState => ({ ...state, replacement });
 
 export const setFindQuery = (state: FindState, query: string): FindState => ({ ...state, query, current: 0 });
 

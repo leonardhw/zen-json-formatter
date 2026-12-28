@@ -177,3 +177,24 @@ describe("WorkspaceApp", () => {
     expect(screen.getAllByLabelText(/pane-/)).toHaveLength(2);
   });
 });
+
+describe("compact view", () => {
+  it("is toggled from the menu: no gap between panes, remembered, and Alt+Shift+Z toggles it too", () => {
+    localStorage.clear();
+    const { container } = render(<WorkspaceApp initialLaunch={{ mode: "panes", source: "{}" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add pane" }));
+    const slot = (id: string) => container.querySelector<HTMLElement>(`[data-pane-id="${id}"]`)!;
+    expect(slot("pane-2").style.left).toBe("calc(50% + 3px)");
+
+    fireEvent.click(screen.getByRole("button", { name: "More workspace actions" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /^Compact view/ }));
+    expect(container.querySelector(".workspace-shell")).toHaveAttribute("data-compact", "true");
+    expect(slot("pane-2").style.left).toBe("calc(50% + 0px)");
+    expect(localStorage.getItem("zen-json-formatter.compactView")).toBe("1");
+
+    fireEvent.keyDown(window, { code: "KeyZ", altKey: true, shiftKey: true });
+    expect(container.querySelector(".workspace-shell")).not.toHaveAttribute("data-compact");
+    expect(localStorage.getItem("zen-json-formatter.compactView")).toBe("0");
+    localStorage.clear();
+  });
+});

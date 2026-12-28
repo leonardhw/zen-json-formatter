@@ -3,7 +3,7 @@ import { CaseIcon, Icon } from "../ui/icons";
 import type { FindScope } from "./findMatches";
 import {
   closeFind, cycleFindScope, setFindQuery, setFindScope, setInnerQuery, stepFindMatch, stepInnerMatch, toggleFindOption,
-  toggleInnerOption, type FindState,
+  setReplacement, toggleInnerOption, toggleReplace, type FindState,
 } from "./findState";
 import type { DocumentFind } from "./useDocumentFind";
 
@@ -12,12 +12,14 @@ export interface FindWidgetProps {
   label: string;
   doc: DocumentFind;
   onClose: () => void;
+  /** Replaces the current match, or every match. */
+  onReplace: (which: "current" | "all") => void;
 }
 
 const SCOPE_LABELS: Record<FindScope, string> = { all: "All", keys: "Keys", values: "Values" };
 
 /** VS Code-style find widget floating at the top-right of the editor. */
-export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
+export function FindWidget({ label, doc, onClose, onReplace }: FindWidgetProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { find, setFind, result, matchCount, current, filtering, focusToken } = doc;
   const update = (next: (state: FindState) => FindState) => setFind(next);
@@ -28,6 +30,7 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
   }, [focusToken]);
 
   const innerRef = useRef<HTMLInputElement>(null);
+  const replaceRef = useRef<HTMLInputElement>(null);
   const { innerResult, innerCount, innerCurrent } = doc;
   const stepInner = (direction: 1 | -1) => update((state) => stepInnerMatch(state, direction, innerCount));
 
@@ -41,6 +44,9 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
     if (event.key === "Escape") {
       event.preventDefault();
       close();
+    } else if (event.key === "Enter" && event.target === replaceRef.current) {
+      event.preventDefault();
+      if (canReplace) onReplace(event.altKey || event.metaKey || event.ctrlKey ? "all" : "current");
     } else if (event.key === "Enter" || event.key === "ArrowDown" || event.key === "ArrowUp") {
       const inner = event.target === innerRef.current;
       if (event.target !== inputRef.current && !inner) return;
@@ -51,6 +57,11 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
     } else if (event.altKey && !event.metaKey && !event.ctrlKey) {
       // event.code: Option+C on macOS produces "ç" in event.key.
       const action = { KeyC: "caseSensitive", KeyR: "regex", KeyM: "onlyMatching", KeyH: "showContext" }[event.code];
+      if (event.code === "KeyE") {
+        event.preventDefault();
+        update(toggleReplace);
+        return;
+      }
       if (action) {
         event.preventDefault();
         update((state) => toggleFindOption(state, action as "caseSensitive"));
@@ -60,6 +71,10 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
       }
     }
   };
+
+  const showReplace = find.replaceOpen && !filtering;
+  const canReplace = showReplace && result.status === "ok" && matchCount > 0;
+  const tooMany = result.status === "ok" && result.truncated;
 
   const invalid = result.status === "invalid";
   const noResults = result.status === "ok" && matchCount === 0;
@@ -143,6 +158,16 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
         <button
           className="icon-button"
           type="button"
+          aria-pressed={find.replaceOpen}
+          aria-label="Toggle replace"
+          title="Replace (⌥E)"
+          onClick={() => update(toggleReplace)}
+        >
+          <Icon name="replace" />
+        </button>
+        <button
+          className="icon-button"
+          type="button"
           aria-pressed={find.onlyMatching}
           aria-label="Only matching"
           title="Show only matching (⌥M)"
@@ -166,6 +191,39 @@ export function FindWidget({ label, doc, onClose }: FindWidgetProps) {
           <Icon name="close" />
         </button>
       </div>
+      {showReplace ? (
+        <div className="find-widget__row find-widget__row--replace" role="group" aria-label="Replace">
+          <Icon name="replace" className="icon find-widget__glyph" />
+          <div className="find-widget__field find-widget__field--quiet">
+            <input
+              ref={replaceRef}
+              className="find-widget__input"
+              type="text"
+              spellCheck={false}
+              autoComplete="off"
+              aria-label="Replace with"
+              placeholder="Replace"
+              value={find.replacement}
+              onChange={(event) => {
+                const replacement = event.currentTarget.value;
+                update((state) => setReplacement(state, replacement));
+              }}
+            />
+          </div>
+          <button className="button button--quiet" type="button" disabled={!canReplace}
+            title="Replace this match (Enter)" onClick={() => onReplace("current")}>
+            Replace
+          </button>
+          <button className="button button--quiet" type="button" disabled={!canReplace || tooMany}
+            title={tooMany ? "Too many matches: narrow the search first" : "Replace all matches (Ctrl/⌘+Enter)"}
+            onClick={() => onReplace("all")}>
+            All
+          </button>
+        </div>
+      ) : null}
+      {find.replaceOpen && filtering ? (
+        <div className="find-widget__banner">Show all to replace: the matching view is read-only.</div>
+      ) : null}
       {invalid ? (
         <div className="find-widget__error" role="alert">
           <Icon name="alert" /> Invalid regular expression: {result.message}

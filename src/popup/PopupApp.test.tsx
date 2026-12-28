@@ -19,6 +19,7 @@ vi.mock("../editor/JsonEditor", () => ({
         foldAll: vi.fn(),
         unfoldAll: vi.fn(),
         foldToLevel: vi.fn(),
+        replace: vi.fn(),
         view: () => null,
       }));
 

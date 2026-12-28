@@ -25,7 +25,7 @@ describe("lossless JSON numbers", () => {
     expect(formatJson('"{\\"id\\":12345678901234567890}"', 0)).toEqual({ status: "valid", formatted: '{"id":12345678901234567890}' });
     expect(formatJson('{\\"id\\":12345678901234567890}', 0)).toEqual({ status: "valid", formatted: '{"id":12345678901234567890}' });
     expect(formatJson('{"payload":"{\\"id\\":12345678901234567890}"}', 0))
-      .toEqual({ status: "valid", formatted: '{"payload":"{\\"id\\":12345678901234567890}"}' });
+      .toEqual({ status: "valid", formatted: '{"payload":{"id":12345678901234567890}}' });
   });
 
   it("leaves safe numbers as plain numbers", () => {

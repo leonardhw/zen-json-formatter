@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { EditTools } from "../editor/EditTools";
 import { JsonEditor, type JsonEditorHandle } from "../editor/JsonEditor";
 import type { EditorZoomCommand } from "../editor/editorZoom";
 import { StatusBar, type DocumentStatus } from "../editor/StatusBar";
+import { sortKeysAscending, sortKeysDescending } from "../json/serializeJson";
 import { Icon } from "../ui/icons";
 import { Toast, useCopy, useToast } from "../ui/Toast";
 import { useElementHeight } from "../ui/useElementHeight";
@@ -12,6 +14,7 @@ import { ComparisonResults } from "./ComparisonResults";
 import {
   clearComparisonSide,
   editComparisonSide,
+  layoutComparisonSide,
   pasteComparisonSide,
   prettifyComparisonSide,
   refreshComparison,
@@ -39,6 +42,8 @@ export interface ComparisonWorkspaceProps {
   onChange: Dispatch<SetStateAction<ComparisonState>>;
   panes: WorkspacePane[];
   zoom: number;
+  /** Compact view: no status bars under the editors. */
+  compact?: boolean;
   onZoomCommand: (command: EditorZoomCommand) => void;
   /** Leaves compare mode for the panes. */
   onBack: () => void;
@@ -47,7 +52,7 @@ export interface ComparisonWorkspaceProps {
 const sideName = (side: ComparisonSide) => `Response ${side.toUpperCase()}`;
 
 /** Compare (Figma "Compare"): two editable responses with their differences marked, the list below. */
-export function ComparisonWorkspace({ state, onChange, panes, zoom, onZoomCommand, onBack }: ComparisonWorkspaceProps) {
+export function ComparisonWorkspace({ state, onChange, panes, zoom, compact = false, onZoomCommand, onBack }: ComparisonWorkspaceProps) {
   const { toast, show } = useToast();
   const copy = useCopy(show);
   const stacked = useMediaQuery(STACKED_QUERY);
@@ -88,14 +93,31 @@ export function ComparisonWorkspace({ state, onChange, panes, zoom, onZoomComman
     const status: DocumentStatus = error ? { kind: "invalid", error }
       : text.trim() === "" ? { kind: "empty" } : { kind: "valid" };
     return (
-      <section className="comparison-side" aria-label={sideName(name)}>
+      <section className="comparison-side" data-compact={compact || undefined} aria-label={sideName(name)}>
         <header className="comparison-side__header">
           <strong className="comparison-side__title">{sideName(name)}</strong>
           <span className="toolbar__spacer" />
           <PaneLoader side={name} panes={panes} onLoad={(loaded, label) => load(name, loaded, label)} />
-          <button className="icon-button" type="button" disabled={text.trim() === ""}
-            aria-label={`Prettify ${sideName(name)}`} title="Prettify"
-            onClick={() => onChange((current) => prettifyComparisonSide(current, name))}><Icon name="wand" /></button>
+          <EditTools
+            name={sideName(name)}
+            editor={() => editors[name].current}
+            disabled={text.trim() === ""}
+            onSort={(direction) => onChange((current) => layoutComparisonSide(current, name, {
+              layout: "pretty", keyOrder: direction === "asc" ? sortKeysAscending : sortKeysDescending,
+            }))}
+          />
+          <span className="toolbar__divider" aria-hidden="true" />
+          <div className="json-view-control" role="group" aria-label={`${sideName(name)} format`}>
+            <button className="json-view-control__button" type="button" disabled={text.trim() === ""}
+              aria-label={`Prettify ${sideName(name)}`} title="Formatted: indent every level"
+              onClick={() => onChange((current) => prettifyComparisonSide(current, name))}><Icon name="viewFormatted" /></button>
+            <button className="json-view-control__button" type="button" disabled={text.trim() === ""}
+              aria-label={`Smart format ${sideName(name)}`} title="Smart: keep small objects and arrays on one line"
+              onClick={() => onChange((current) => layoutComparisonSide(current, name, { layout: "smart" }))}><Icon name="viewSmart" /></button>
+            <button className="json-view-control__button" type="button" disabled={text.trim() === ""}
+              aria-label={`Minify ${sideName(name)}`} title="Minified: remove all whitespace"
+              onClick={() => onChange((current) => layoutComparisonSide(current, name, { layout: "minified" }))}><Icon name="viewMinified" /></button>
+          </div>
           <button className="icon-button" type="button" disabled={text.trim() === ""}
             aria-label={`Copy ${sideName(name)}`} title="Copy"
             onClick={() => void copy(text, `Copied ${sideName(name)}`)}><Icon name="copy" /></button>
@@ -118,7 +140,7 @@ export function ComparisonWorkspace({ state, onChange, panes, zoom, onZoomComman
             onZoomCommand={onZoomCommand}
           />
         </div>
-        <StatusBar status={status} size={new Blob([text]).size} path={null} onCopyPath={() => undefined} />
+        {compact ? null : <StatusBar status={status} size={new Blob([text]).size} path={null} onCopyPath={() => undefined} />}
       </section>
     );
   };

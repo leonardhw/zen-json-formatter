@@ -396,6 +396,7 @@ code {
 /* ---------- Document: breadcrumb, editor, status bar ---------- */
 
 .document {
+  container-type: inline-size;
   display: grid;
   /* minmax(0, …): a long minified line must scroll inside the editor, not widen the track. */
   grid-template-columns: minmax(0, 1fr);
@@ -422,31 +423,43 @@ code {
 }
 
 .breadcrumb {
+  display: flex;
+  align-items: center;
   height: 26px;
+  min-width: 0;
   overflow: hidden;
   padding: 0 6px;
   border-bottom: 1px solid var(--line);
   background: var(--editor);
 }
 
+/* The trail scrolls sideways (the last segment is kept in view); the hint never covers it. */
 .breadcrumb ol {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   height: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow-x: auto;
   list-style: none;
+  scrollbar-width: none;
   white-space: nowrap;
+}
+
+.breadcrumb ol::-webkit-scrollbar {
+  display: none;
 }
 
 .breadcrumb li {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  min-width: 0;
 }
 
 .breadcrumb__sep {
+  flex: 0 0 auto;
   width: 12px;
   height: 12px;
   color: var(--line-strong);
@@ -454,6 +467,7 @@ code {
 
 .breadcrumb__segment {
   height: 20px;
+  flex: 0 0 auto;
   padding: 0 5px;
   border: 0;
   border-radius: 4px;
@@ -463,19 +477,28 @@ code {
   cursor: pointer;
 }
 
-/* Figma "Breadcrumb / Segment hover": a hint at the right while the trail is hovered. */
-.breadcrumb ol::after {
+/* Figma "Breadcrumb / Segment hover": a hint at the right while the trail is hovered. Only
+   shown where it fits beside the trail (it is hidden, not squeezed, on narrow panes). */
+.breadcrumb__hint {
+  display: none;
+  flex: 0 0 auto;
   margin-left: auto;
   padding-left: 12px;
   color: var(--muted);
-  content: "Click a segment to copy its path" / "";
   font-size: 11px;
   opacity: 0;
   transition: opacity 110ms ease;
+  white-space: nowrap;
 }
 
-.breadcrumb:hover ol::after {
+.breadcrumb:hover .breadcrumb__hint {
   opacity: 1;
+}
+
+@container (min-width: 520px) {
+  .breadcrumb__hint {
+    display: block;
+  }
 }
 
 .breadcrumb__segment[aria-current] {
@@ -1536,4 +1559,221 @@ code {
     transition: none;
     animation: none;
   }
+}
+
+/* ---------- Edit tools (sort, expand all, collapse all) ---------- */
+
+.edit-tools {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---------- Replace row ---------- */
+
+.find-widget__row--replace {
+  border-top: 1px solid var(--line);
+}
+
+.find-widget__field--quiet {
+  border-color: var(--line-strong);
+}
+
+.find-widget__field--quiet:focus-within {
+  border-color: var(--accent);
+}
+
+.find-widget__row--replace .button {
+  height: 24px;
+  padding: 0 8px;
+}
+
+/* ---------- Compact view ---------- */
+/* Title bar auto-hides (hover the top edge), no status bar, gaps closed up. The panes keep
+   their borders, so several panes stay told apart. */
+
+[data-compact] .zen-canvas,
+.zen-canvas[data-compact] {
+  border-radius: 6px;
+}
+
+.zen-frame[data-compact] {
+  padding: 2px;
+}
+
+.popup-shell[data-compact] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.workspace-shell[data-compact] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.workspace-shell[data-compact] > .pane-grid,
+.workspace-shell[data-compact] > .comparison-workspace {
+  margin: 0;
+}
+
+/* The bar floats over the top edge: a thin hover strip reveals it, focus inside keeps it open. */
+.popup-shell[data-compact] > .popup-header,
+.workspace-shell[data-compact] > .workspace-header {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  right: 0;
+  left: 0;
+  box-shadow: var(--elevation-2);
+  transform: translateY(-100%);
+  transition: transform 140ms ease-out;
+}
+
+.popup-shell[data-compact] > .popup-header::after,
+.workspace-shell[data-compact] > .workspace-header::after {
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 6px;
+  content: "";
+}
+
+.popup-shell[data-compact]:hover > .popup-header,
+.workspace-shell[data-compact]:hover > .workspace-header {
+  transition-delay: 0s;
+}
+
+.popup-shell[data-compact] > .popup-header:hover,
+.popup-shell[data-compact] > .popup-header:focus-within,
+.workspace-shell[data-compact] > .workspace-header:hover,
+.workspace-shell[data-compact] > .workspace-header:focus-within {
+  transform: translateY(0);
+}
+
+.compact-reveal {
+  position: absolute;
+  z-index: 29;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 6px;
+}
+
+.compact-reveal:hover + .popup-header,
+.compact-reveal:hover + .workspace-header {
+  transform: translateY(0);
+}
+
+/* Panes in compact view: tight toolbar, one-pixel gap handled by the grid. */
+.json-pane[data-compact] .json-pane__toolbar {
+  height: 30px;
+}
+
+.json-pane[data-compact] {
+  border-radius: 4px;
+}
+
+.document[data-compact] .cm-content {
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup-shell[data-compact] > .popup-header,
+  .workspace-shell[data-compact] > .workspace-header {
+    transition: none;
+  }
+}
+
+/* ---------- Narrow windows: nothing overlaps, the least useful parts give way first ---------- */
+
+.json-pane {
+  container-type: inline-size;
+}
+
+.workspace-header .wordmark,
+.workspace-header .wordmark__name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.wordmark__subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .wordmark__subtitle,
+  .workspace-header .button__label {
+    display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .json-pane__toolbar .toolbar__divider {
+    display: none;
+  }
+
+  .json-pane__toolbar .json-view-control__button {
+    padding: 0 7px;
+  }
+}
+
+@container (max-width: 400px) {
+  .json-pane__title {
+    display: none;
+  }
+
+  .json-pane__toolbar {
+    padding-left: 6px;
+  }
+
+  .json-pane__toolbar .toolbar__spacer {
+    flex: 0 0 0;
+  }
+
+  .json-pane__toolbar .json-view-control {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* The popup is a fixed 600px: the view control and edit tools tighten so the wordmark never collides. */
+.popup-header {
+  gap: 2px;
+}
+
+.popup-header .wordmark {
+  flex: 0 0 auto;
+}
+
+.popup-header .json-view-control__button {
+  padding: 0 7px;
+}
+
+.popup-header .toolbar__divider {
+  margin: 0 2px;
+}
+
+.popup-header .edit-tools {
+  gap: 0;
+}
+
+/* The view control is icon-only: four 28px squares instead of four text labels. */
+.json-view-control__button {
+  display: inline-grid;
+  width: 28px;
+  padding: 0;
+  place-items: center;
+}
+
+.popup-header .json-view-control__button,
+.json-pane__toolbar .json-view-control__button {
+  padding: 0;
+}
+
+.comparison-side[data-compact] {
+  grid-template-rows: 30px minmax(0, 1fr);
 }

@@ -131,6 +131,19 @@ describe("ComparisonWorkspace", () => {
     expect(screen.getByRole("region", { name: "Response B" })).toHaveTextContent("Invalid JSON");
   });
 
+  it("smart-formats, minifies and sorts one response, and folds from the header", () => {
+    render(<Harness initial={ready('{"b":[1,2],"a":1}', '{"x":1}')} />);
+    fireEvent.click(screen.getByRole("button", { name: "Smart format Response A" }));
+    expect(screen.getByLabelText("Response A JSON editor")).toHaveValue('{\n  "b": [1, 2],\n  "a": 1\n}');
+    fireEvent.click(screen.getByRole("button", { name: "Sort keys in Response A" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /A → Z/ }));
+    expect(screen.getByLabelText("Response A JSON editor")).toHaveValue('{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}');
+    fireEvent.click(screen.getByRole("button", { name: "Minify Response A" }));
+    expect(screen.getByLabelText("Response A JSON editor")).toHaveValue('{"a":1,"b":[1,2]}');
+    expect(screen.getAllByRole("button", { name: "Collapse all" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Expand all" })).toHaveLength(2);
+  });
+
   it("prettifies a paste into either response, keeping number literals exact", () => {
     render(<Harness />);
     const paste = (label: string, text: string) =>

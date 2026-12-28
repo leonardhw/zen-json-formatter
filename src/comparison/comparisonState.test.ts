@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   clearComparisonSide, createComparisonState, editComparisonSide, pasteComparisonSide, prettifyComparisonSide, refreshComparison,
-  selectAdjacentDifference, selectDifference, showDifferenceKind, swapComparisonSides, visibleDifferences,
+  layoutComparisonSide, selectAdjacentDifference, selectDifference, showDifferenceKind, swapComparisonSides, visibleDifferences,
 } from "./comparisonState";
+import { sortKeysAscending } from "../json/serializeJson";
 
 const ready = (a: string, b: string) => editComparisonSide(createComparisonState(a), "b", b);
 
@@ -76,5 +77,21 @@ describe("comparison state", () => {
     expect(swapped).toMatchObject({ a: "{}", b: "A" });
     expect(swapped.errors.map((error) => error.side)).toEqual(["b"]);
     expect(clearComparisonSide(state, "a").a).toBe("");
+  });
+});
+
+describe("layoutComparisonSide", () => {
+  it("rewrites one side as smart or minified JSON and sorts keys", () => {
+    const state = createComparisonState('{"b":[1,2],"a":{"y":1,"x":2}}');
+    expect(layoutComparisonSide(state, "a", { layout: "smart" }).a).toBe('{\n  "b": [1, 2],\n  "a": { "y": 1, "x": 2 }\n}');
+    expect(layoutComparisonSide(state, "a", { layout: "minified" }).a).toBe('{"b":[1,2],"a":{"y":1,"x":2}}');
+    expect(layoutComparisonSide(state, "a", { layout: "minified", keyOrder: sortKeysAscending }).a).toBe('{"a":{"x":2,"y":1},"b":[1,2]}');
+  });
+
+  it("leaves invalid or empty sides alone and reports the error", () => {
+    const broken = layoutComparisonSide({ ...createComparisonState("{oops"), b: "" }, "a", { layout: "smart" });
+    expect(broken.a).toBe("{oops");
+    expect(broken.errors).toHaveLength(1);
+    expect(layoutComparisonSide(createComparisonState(""), "a", { layout: "smart" })).toEqual(createComparisonState(""));
   });
 });
